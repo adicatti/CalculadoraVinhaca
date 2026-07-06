@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Fertirrigação com Vinhaça</title>
+<style>
+  :root{
+    --metal-950:#14150f;
+    --metal-900:#1d1f17;
+    --metal-800:#2a2c22;
+    --metal-700:#3a3d30;
+    --metal-600:#53564400;
+    --bezel-hi:#4d5140;
+    --bezel-lo:#0d0e0a;
+    --safety-yellow:#f2b705;
+    --safety-yellow-dark:#c48f04;
+    --safety-yellow-deep:#8a6103;
+    --hazard-black:#1a1a15;
+    --lcd-bg:#0c1a0f;
+    --lcd-bg-deep:#081408;
+    --lcd-green:#5fe37a;
+    --lcd-green-dim:#2f6b3c;
+    --bg:#d9dccb;
+    --panel:#eceee0;
+    --line:#b8bba4;
+    --text:#1c1e16;
+    --text-soft:#5a5c48;
+    --danger:#c0392b;
+    --brand-green:#2f9e44;
+    --brand-green-dark:#1f7a34;
+    --brand-green-light:#8fd9a8;
+    --font-display:'Oswald', 'Arial Narrow', sans-serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'Share Tech Mono', 'IBM Plex Mono', monospace;
+    --radius:8px;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(115deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 5px),
+      linear-gradient(160deg, var(--metal-800), var(--metal-950) 70%);
+    font-family:var(--font-body);
+    color:var(--text);
+    min-height:100vh;
+    padding:0;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  .app{
+    max-width:920px;
+    margin:0 auto;
+    padding:20px 16px 40px;
+    min-width:0;
+    width:100%;
+    box-sizing:border-box;
+  }
+
+  .masthead{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    padding-bottom:20px;
+    margin-bottom:24px;
+    border-bottom:2px solid var(--metal-950);
+  }
+  .masthead > div{
+    min-width:0;
+    flex:1 1 200px;
+  }
+  .masthead h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(20px, 6vw, 30px);
+    margin:0 0 4px;
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    color:var(--metal-950);
+    overflow-wrap:break-word;
+  }
+  .masthead p{
+    margin:0;
+    color:var(--text-soft);
+    font-size:13px;
+  }
+  .badge{
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    background:repeating-linear-gradient(135deg, var(--safety-yellow) 0 10px, var(--hazard-black) 10px 20px);
+    color:var(--hazard-black);
+    padding:7px 12px;
+    border-radius:4px;
+    border:2px solid var(--hazard-black);
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .badge span{
+    background:var(--panel);
+    padding:1px 6px;
+    border-radius:2px;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:64px minmax(0,1fr);
+    gap:24px;
+    min-width:0;
+  }
+  .phone-screen .layout{grid-template-columns:44px minmax(0,1fr); gap:14px;}
+  @media (max-width:640px){
+    .layout{grid-template-columns:44px minmax(0,1fr); gap:14px;}
+  }
+
+  /* Signature element: tank gauge stepper */
+  .gauge-rail{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .gauge-tube{
+    position:relative;
+    width:22px;
+    flex:1;
+    background:var(--metal-900);
+    border:2px solid var(--metal-950);
+    border-radius:5px;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.6), 0 0 0 1px var(--bezel-hi);
+    overflow:hidden;
+    min-height:420px;
+  }
+  .phone-screen .gauge-tube{width:16px;}
+  @media (max-width:640px){ .gauge-tube{width:16px;} }
+  .gauge-fill{
+    position:absolute;
+    bottom:0; left:0; right:0;
+    background:linear-gradient(180deg, var(--safety-yellow), var(--lcd-green));
+    box-shadow:0 0 10px rgba(95,227,122,0.5);
+    transition:height 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .gauge-marks{
+    position:absolute; inset:0;
+    display:flex;
+    flex-direction:column-reverse;
+    justify-content:space-between;
+    pointer-events:none;
+  }
+  .gauge-tick{
+    height:2px; width:100%;
+    background:rgba(0,0,0,0.4);
+  }
+  .gauge-label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--metal-950);
+    margin-top:8px;
+    text-align:center;
+    line-height:1.3;
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--bezel-hi);
+    border-top-color:var(--bezel-hi);
+    border-bottom-color:var(--bezel-lo);
+    border-radius:var(--radius);
+    padding:28px;
+    box-shadow:
+      0 0 0 1px var(--metal-950),
+      0 6px 0 var(--metal-950),
+      0 8px 14px rgba(0,0,0,0.35);
+    min-width:0;
+  }
+  .phone-screen .card{padding:18px;}
+  @media (max-width:640px){ .card{padding:18px;} }
+
+  #stepContainer{ min-width:0; }
+
+  .step-eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--safety-yellow-dark);
+    margin:0 0 8px;
+    font-weight:700;
+  }
+  .step-title{
+    font-family:var(--font-display);
+    font-size:24px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    margin:0 0 20px;
+    color:var(--metal-950);
+  }
+
+  .field{
+    margin-bottom:20px;
+  }
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:6px;
+    color:var(--metal-950);
+  }
+  .field .hint{
+    font-size:12px;
+    color:var(--text-soft);
+    margin-top:5px;
+  }
+  .input-row{
+    display:flex;
+    align-items:stretch;
+    border:1.5px solid var(--metal-700);
+    border-radius:6px;
+    overflow:hidden;
+    background:#fbfcf8;
+  }
+  .input-row:focus-within{
+    border-color:var(--safety-yellow-dark);
+    box-shadow:0 0 0 3px rgba(242,183,5,0.25);
+  }
+  .input-row input{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:12px 14px;
+    font-family:var(--font-mono);
+    font-size:16px;
+    font-weight:600;
+    color:var(--text);
+    min-width:0;
+  }
+  .input-row input:focus{ outline:none; }
+  .unit{
+    display:flex;
+    align-items:center;
+    padding:0 14px;
+    font-family:var(--font-mono);
+    font-size:13px;
+    color:var(--text-soft);
+    background:var(--bg);
+    border-left:1.5px solid var(--line);
+  }
+
+  .slider-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  input[type=range]{
+    flex:1;
+    accent-color:var(--safety-yellow-dark);
+    height:6px;
+  }
+  .slider-value{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:16px;
+    min-width:52px;
+    text-align:right;
+    color:var(--safety-yellow-deep);
+  }
+
+  .readout{
+    background:var(--lcd-bg);
+    border-radius:6px;
+    padding:20px 22px;
+    margin:4px 0 22px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    border:1px solid var(--metal-950);
+    box-shadow:inset 0 3px 8px rgba(0,0,0,0.6), inset 0 0 20px rgba(0,0,0,0.5);
+  }
+  .readout .rlabel{
+    color:var(--lcd-green-dim);
+    font-family:var(--font-mono);
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+  }
+  .readout .rvalue{
+    font-family:var(--font-mono);
+    font-size:30px;
+    font-weight:700;
+    letter-spacing:0.02em;
+    color:var(--lcd-green);
+    text-shadow:0 0 8px rgba(95,227,122,0.65), 0 0 2px rgba(95,227,122,0.9);
+  }
+  .readout .runit{
+    font-family:var(--font-mono);
+    font-size:13px;
+    color:var(--lcd-green-dim);
+    margin-left:6px;
+  }
+
+  .warning{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    background:#fbeee9;
+    border:1px solid var(--danger);
+    color:#7a2c1c;
+    padding:12px 14px;
+    border-radius:10px;
+    font-size:13px;
+    margin-bottom:20px;
+  }
+
+  .actions{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    margin-top:8px;
+  }
+  button{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:13px 22px;
+    border-radius:6px;
+    border:1.5px solid transparent;
+    cursor:pointer;
+    transition:transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+  }
+  button:focus-visible{
+    outline:3px solid var(--safety-yellow);
+    outline-offset:2px;
+  }
+  .btn-primary{
+    background:var(--safety-yellow);
+    color:var(--hazard-black);
+    border:1.5px solid var(--safety-yellow-deep);
+    box-shadow:0 3px 0 var(--safety-yellow-deep), 0 5px 8px rgba(0,0,0,0.3);
+  }
+  .btn-primary:hover{ background:#ffc935; }
+  .btn-primary:active{
+    transform:translateY(2px);
+    box-shadow:0 1px 0 var(--safety-yellow-deep), 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .btn-primary:disabled{
+    background:#8b8c7f;
+    border-color:#6d6e62;
+    box-shadow:0 3px 0 #6d6e62;
+    color:#e2e3d8;
+    cursor:not-allowed;
+  }
+  .btn-ghost{
+    background:var(--metal-800);
+    border:1.5px solid var(--bezel-lo);
+    color:#cfd2c2;
+    box-shadow:0 3px 0 var(--bezel-lo);
+  }
+  .btn-ghost:hover{ background:var(--metal-700); color:#fff; }
+  .btn-ghost:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--bezel-lo); }
+
+  .chart-block{
+    margin:26px 0 22px;
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    padding:20px 18px 8px;
+    background:#fbfcf8;
+  }
+  .chart-block .chart-title{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    margin:0 0 14px;
+  }
+  .chart-canvas-wrap{
+    position:relative;
+    height:260px;
+  }
+
+  .summary-text-wrap{
+    position:relative;
+  }
+  .summary-textarea{
+    width:100%;
+    min-height:220px;
+    resize:vertical;
+    border:1.5px solid var(--metal-700);
+    border-radius:6px;
+    background:var(--lcd-bg);
+    color:var(--lcd-green);
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    line-height:1.6;
+    padding:14px;
+    box-shadow:inset 0 3px 8px rgba(0,0,0,0.6);
+    box-sizing:border-box;
+  }
+  .summary-text-actions{
+    display:flex;
+    justify-content:flex-end;
+    margin-top:10px;
+  }
+  .copy-feedback{
+    font-family:var(--font-mono);
+    font-size:12px;
+    font-weight:700;
+    color:var(--brand-green-dark);
+    align-self:center;
+    margin-right:10px;
+  }
+
+  .summary-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .phone-screen .summary-grid{grid-template-columns:1fr;}
+  @media (max-width:520px){ .summary-grid{grid-template-columns:1fr;} }
+  .tank-options{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .tank-btn{
+    flex:1;
+    min-width:80px;
+    padding:14px 10px;
+    border:1.5px solid var(--bezel-lo);
+    border-radius:6px;
+    background:var(--metal-800);
+    box-shadow:0 3px 0 var(--bezel-lo);
+    font-family:var(--font-mono);
+    font-size:15px;
+    font-weight:700;
+    color:#d8dacb;
+    cursor:pointer;
+    transition:transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .tank-btn:hover{ background:var(--metal-700); }
+  .tank-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--bezel-lo); }
+  .tank-btn.selected{
+    background:var(--safety-yellow);
+    border-color:var(--safety-yellow-deep);
+    box-shadow:0 3px 0 var(--safety-yellow-deep);
+    color:var(--hazard-black);
+  }
+  .tank-btn:focus-visible{
+    outline:3px solid var(--safety-yellow);
+    outline-offset:2px;
+  }
+
+  .summary-item{
+    border:1px solid var(--metal-950);
+    border-radius:6px;
+    padding:16px 18px;
+    background:var(--lcd-bg);
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.55);
+  }
+  .summary-item .slabel{
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--safety-yellow-dark);
+    margin-bottom:8px;
+  }
+  .summary-item .svalue{
+    font-family:var(--font-mono);
+    font-size:22px;
+    font-weight:700;
+    color:var(--lcd-green);
+    text-shadow:0 0 8px rgba(95,227,122,0.6), 0 0 2px rgba(95,227,122,0.9);
+  }
+  .summary-item .svalue span{
+    font-size:13px;
+    font-weight:600;
+    color:var(--lcd-green-dim);
+    margin-left:4px;
+    text-shadow:none;
+  }
+  /* ===== Phone mockup shell ===== */
+  .phone-outer{
+    display:flex;
+    justify-content:center;
+    padding:24px 16px;
+  }
+  .phone-frame{
+    width:390px;
+    max-width:100%;
+  }
+  .phone-screen{
+    background:var(--bg);
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    max-width:100%;
+  }
+  .screen-scroll{
+    flex:1;
+    overflow-y:auto;
+    overflow-x:hidden;
+    position:relative;
+    width:100%;
+  }
+  .screen-scroll::-webkit-scrollbar{ width:0; }
+
+  /* ===== Mode chooser ===== */
+  .mode-chooser{
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+  }
+  .mode-chooser-inner{
+    max-width:640px;
+    text-align:center;
+  }
+  .mode-eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--safety-yellow-dark);
+    margin:0 0 10px;
+  }
+  .mode-title{
+    font-family:var(--font-display);
+    font-size:clamp(24px,4vw,34px);
+    font-weight:700;
+    margin:0 0 10px;
+    color:var(--metal-950);
+  }
+  .mode-subtitle{
+    color:var(--text-soft);
+    margin:0 0 32px;
+    font-size:15px;
+  }
+  .mode-options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  @media (max-width:560px){ .mode-options{grid-template-columns:1fr;} }
+  .mode-card{
+    background:var(--panel);
+    border:1.5px solid var(--line);
+    border-radius:16px;
+    padding:28px 22px;
+    text-align:left;
+    cursor:pointer;
+    transition:border-color 0.15s ease, transform 0.15s ease;
+  }
+  .mode-card:hover{ border-color:var(--safety-yellow-dark); transform:translateY(-2px); }
+  .mode-icon{
+    width:56px; height:56px;
+    border-radius:14px;
+    background:var(--bg);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:16px;
+  }
+  .mode-icon svg{ width:28px; height:28px; }
+  .mode-card-title{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:19px;
+    color:var(--metal-950);
+    margin-bottom:6px;
+  }
+  .mode-card-desc{
+    font-size:13px;
+    color:var(--text-soft);
+    margin:0;
+    line-height:1.5;
+  }
+
+  /* ===== Desktop dashboard ===== */
+  .desktop-wrap{
+    min-height:100vh;
+    background:#dfe3d3;
+    padding:20px 24px 48px;
+    display:flex;
+    flex-direction:column;
+  }
+  .desktop-shell{
+    max-width:1500px;
+    margin:0 auto;
+    width:100%;
+    display:flex;
+    flex-direction:column;
+  }
+  .desktop-header{
+    flex-shrink:0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .desktop-header h1{
+    font-family:var(--font-display);
+    font-size:clamp(20px,2.4vw,28px);
+    font-weight:700;
+    margin:0 0 2px;
+    color:var(--metal-950);
+  }
+  .desktop-header p{
+    margin:0;
+    color:var(--text-soft);
+    font-size:13px;
+  }
+  .desktop-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    align-items:start;
+    gap:18px;
+  }
+  @media (max-width:1100px){
+    .desktop-grid{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width:700px){
+    .desktop-grid{grid-template-columns:1fr;}
+  }
+  .desktop-col{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    min-width:0;
+  }
+  .desktop-col-sticky{ position:sticky; top:20px; }
+
+  .desktop-wrap .card{
+    padding:18px 20px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    min-height:0;
+  }
+  .desktop-wrap .field{ margin-bottom:14px; }
+  .desktop-wrap .step-eyebrow{ margin-bottom:10px; }
+  .desktop-wrap .field label{ margin-bottom:5px; font-size:12.5px; }
+  .desktop-wrap .input-row input{ padding:9px 12px; font-size:14px; }
+  .desktop-wrap .unit{ padding:0 12px; font-size:12px; }
+  .desktop-wrap .hint{ font-size:11px; margin-top:4px; }
+  .desktop-wrap .tank-btn{ padding:9px 8px; font-size:13px; }
+  .desktop-wrap .summary-item{ padding:12px 14px; }
+  .desktop-wrap .summary-item .svalue{ font-size:18px; }
+  .desktop-wrap .summary-grid{ grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .desktop-wrap .readout{ padding:14px 16px; margin-bottom:10px; }
+  .desktop-wrap .readout .rvalue{ font-size:22px; }
+  .desktop-wrap .chart-block{ margin:14px 0 0; padding:14px 14px 4px; }
+  .desktop-wrap .chart-canvas-wrap{ height:180px; }
+
+  .onboarding-overlay{
+    position:absolute;
+    inset:0;
+    z-index:10;
+    display:flex;
+    flex-direction:column;
+  }
+  .ob-slide{
+    display:none;
+    flex-direction:column;
+    height:100%;
+    padding:28px 26px 30px;
+  }
+  .ob-slide.active{ display:flex; }
+  .ob-slide.dark{ background:var(--metal-950); color:#fff; }
+  .ob-slide.light{ background:var(--bg); color:var(--text); }
+
+  .ob-top{
+    display:flex;
+    justify-content:flex-end;
+  }
+  .ob-skip{
+    background:none;
+    border:none;
+    font-family:var(--font-body);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    padding:8px;
+    color:inherit;
+    opacity:0.7;
+  }
+  .ob-skip:hover{ opacity:1; }
+
+  .ob-body{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:22px;
+  }
+  .ob-icon{
+    width:96px;
+    height:96px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:28px;
+  }
+  .ob-slide.dark .ob-icon{ background:rgba(255,255,255,0.08); }
+  .ob-slide.light .ob-icon{ background:#fff; border:1.5px solid var(--line); }
+  .ob-icon svg{ width:48px; height:48px; }
+
+  .ob-slide h2{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:24px;
+    margin:0;
+  }
+  .ob-slide p{
+    font-family:var(--font-body);
+    font-size:14px;
+    line-height:1.5;
+    margin:0;
+    max-width:280px;
+  }
+  .ob-slide.dark p{ color:#c7cfb8; }
+  .ob-slide.light p{ color:var(--text-soft); }
+
+  .ob-brand{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:-0.01em;
+  }
+
+  .ob-bottom{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+  }
+  .ob-dots{
+    display:flex;
+    gap:6px;
+  }
+  .ob-dot{
+    width:7px; height:7px;
+    border-radius:50%;
+    background:currentColor;
+    opacity:0.25;
+    transition:opacity 0.2s ease, width 0.2s ease;
+  }
+  .ob-dot.active{ opacity:1; width:20px; border-radius:4px; }
+  .ob-next{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:12px 24px;
+    border-radius:6px;
+    border:1.5px solid var(--safety-yellow-deep);
+    cursor:pointer;
+    background:var(--safety-yellow);
+    color:var(--hazard-black);
+    box-shadow:0 3px 0 var(--safety-yellow-deep);
+  }
+  .ob-slide.light .ob-next{ background:var(--safety-yellow); color:var(--hazard-black); }
+  .ob-next:hover{ filter:brightness(1.05); }
+  .ob-next:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--safety-yellow-deep); }
+
+</style>
+</head>
+<body>
+
+<div id="modeChooser" class="mode-chooser">
+  <div class="mode-chooser-inner">
+    <p class="mode-eyebrow">Fertirrigação com Vinhaça</p>
+    <h1 class="mode-title">Como você quer ver a calculadora?</h1>
+    <p class="mode-subtitle">Escolha o formato — dá pra trocar depois.</p>
+    <div class="mode-options">
+      <button class="mode-card" id="chooseMobile">
+        <div class="mode-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#c48f04" stroke-width="2"><rect x="14" y="6" width="20" height="36" rx="4"/><path d="M21 36h6" stroke-linecap="round"/></svg>
+        </div>
+        <div class="mode-card-title">Celular</div>
+        <p class="mode-card-desc">Fluxo passo a passo, pensado pro operador usar direto no campo.</p>
+      </button>
+      <button class="mode-card" id="chooseDesktop">
+        <div class="mode-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#c48f04" stroke-width="2"><rect x="6" y="10" width="36" height="24" rx="3"/><path d="M18 42h12M24 34v8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="mode-card-title">Desktop</div>
+        <p class="mode-card-desc">Painel único com todos os campos e resultados atualizando em tempo real.</p>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="mobileWrap" style="display:none;">
+<div class="phone-outer">
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="screen-scroll">
+
+        <div class="onboarding-overlay" id="onboarding">
+          <div class="ob-slide dark active" data-slide="0">
+            <div class="ob-top"><button class="ob-skip" id="obSkip1">Pular</button></div>
+            <div class="ob-body">
+              <div class="ob-icon">
+                <svg viewBox="0 0 48 48" fill="none" stroke="#f2b705" stroke-width="2"><path d="M24 6c8 10 14 17.5 14 25a14 14 0 1 1-28 0c0-7.5 6-15 14-25Z" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="ob-brand">Fertirrigação<br>com Vinhaça</div>
+              <p>Apoio operacional para dose, metros lineares e bicos, direto no campo.</p>
+            </div>
+            <div class="ob-bottom">
+              <div class="ob-dots"><span class="ob-dot active"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
+              <button class="ob-next" id="obNext1">Avançar</button>
+            </div>
+          </div>
+
+          <div class="ob-slide light" data-slide="1">
+            <div class="ob-top"><button class="ob-skip" id="obSkip2">Pular</button></div>
+            <div class="ob-body">
+              <div class="ob-icon">
+                <svg viewBox="0 0 48 48" fill="none" stroke="#c48f04" stroke-width="2"><circle cx="24" cy="24" r="16"/><path d="M24 14v10l7 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <h2>Calcule a dose certa</h2>
+              <p>Defina a dose de vinhaça com base na produtividade da cana e no potássio do solo.</p>
+            </div>
+            <div class="ob-bottom">
+              <div class="ob-dots"><span class="ob-dot"></span><span class="ob-dot active"></span><span class="ob-dot"></span></div>
+              <button class="ob-next" id="obNext2">Avançar</button>
+            </div>
+          </div>
+
+          <div class="ob-slide light" data-slide="2">
+            <div class="ob-top"><button class="ob-skip" id="obSkip3">Pular</button></div>
+            <div class="ob-body">
+              <div class="ob-icon">
+                <svg viewBox="0 0 48 48" fill="none" stroke="#c48f04" stroke-width="2"><path d="M14 10h20l-4 12H18l-4-12Z" stroke-linejoin="round"/><path d="M24 22v8" stroke-linecap="round"/><path d="M14 38c2-4 5-6 10-6s8 2 10 6" stroke-linecap="round"/></svg>
+              </div>
+              <h2>Planeje e otimize</h2>
+              <p>Descubra os metros lineares por tanque e quando otimizar ou reabastecer os bicos.</p>
+            </div>
+            <div class="ob-bottom">
+              <div class="ob-dots"><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot active"></span></div>
+              <button class="ob-next" id="obStart">Começar</button>
+            </div>
+          </div>
+        </div>
+
+<div class="app">
+
+  <div class="masthead">
+    <div>
+      <h1>Fertirrigação com Vinhaça</h1>
+      <p>Calculadora de apoio operacional &mdash; dose, metros lineares e bicos</p>
+    </div>
+    <span class="badge"><span>Protótipo</span></span>
+  </div>
+
+  <div class="layout">
+    <div class="gauge-rail">
+      <div class="gauge-tube">
+        <div class="gauge-fill" id="gaugeFill" style="height:25%"></div>
+        <div class="gauge-marks">
+          <div class="gauge-tick"></div>
+          <div class="gauge-tick"></div>
+          <div class="gauge-tick"></div>
+          <div class="gauge-tick"></div>
+        </div>
+      </div>
+      <div class="gauge-label" id="gaugeLabel">Etapa<br>1 de 4</div>
+    </div>
+
+    <div id="stepContainer"></div>
+  </div>
+
+</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="desktopWrap" class="desktop-wrap" style="display:none;">
+  <div class="desktop-shell">
+    <div class="desktop-header">
+      <div>
+        <h1>Fertirrigação com Vinhaça</h1>
+        <p>Painel operacional — dose, metros lineares e bicos, tudo em uma tela</p>
+      </div>
+      <button class="btn-ghost" id="backToChooserDesktop">Trocar modo de visualização</button>
+    </div>
+
+    <div class="desktop-grid">
+      <div class="desktop-col">
+
+        <div class="card">
+          <p class="step-eyebrow">Dose recomendada</p>
+          <div class="field">
+            <label for="dK">Concentração de potássio (K)</label>
+            <div class="input-row">
+              <input type="text" id="dK" inputmode="decimal" placeholder="Ex: 3,50">
+              <span class="unit">%</span>
+            </div>
+            <div id="dKWarning"></div>
+          </div>
+          <div class="field">
+            <label for="dTCH">Produtividade de cana viável (TCH)</label>
+            <div class="input-row">
+              <input type="text" id="dTCH" inputmode="decimal" placeholder="Ex: 85">
+              <span class="unit">t/ha</span>
+            </div>
+            <div id="dTCHWarning"></div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dR">Taxa de reposição de potássio (R)</label>
+            <div class="slider-row">
+              <input type="range" id="dR" min="1.00" max="2.00" step="0.01" value="1.40">
+              <span class="slider-value" id="dRValue">1,40</span>
+            </div>
+            <p class="hint">Padrão: 1,40 &middot; entre 1,00 e 2,00</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="step-eyebrow">Metros lineares</p>
+          <div class="field">
+            <label>Capacidade do tanque (CT)</label>
+            <div class="tank-options" id="dTankOptions"></div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dEL">Espaçamento da lavoura (EL)</label>
+            <div class="input-row">
+              <input type="text" id="dEL" inputmode="decimal" placeholder="Ex: 1,50">
+              <span class="unit">m</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="step-eyebrow">Custo de transporte (consulta)</p>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dKm">Qual o raio médio do carregamento até a Fazenda?</label>
+            <div class="input-row">
+              <input type="text" id="dKm" inputmode="numeric" placeholder="Ex: 12">
+              <span class="unit">km</span>
+            </div>
+            <p class="hint">Base de dados de 1 a 100 km de raio.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="desktop-col">
+
+        <div class="card">
+          <p class="step-eyebrow">Dose aplicada</p>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dDA">Dose que será aplicada (DA)</label>
+            <div class="input-row">
+              <input type="text" id="dDA" inputmode="decimal" placeholder="Ex: 28,00">
+              <span class="unit">m³/ha</span>
+            </div>
+            <p class="hint">Pode divergir da recomendação, conforme a decisão do operador.</p>
+            <div id="dDARangeWarning"></div>
+          </div>
+          <div id="dDAWarning"></div>
+        </div>
+
+        <div class="card">
+          <p class="step-eyebrow">Bicos</p>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dTM">Tiro médio (linha entre carreadores)</label>
+            <div class="input-row">
+              <input type="text" id="dTM" inputmode="decimal" placeholder="Ex: 120">
+              <span class="unit">m</span>
+            </div>
+            <div id="dTMWarning"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="step-eyebrow">Resumo para compartilhar</p>
+          <p class="hint" style="margin-top:0;">Copie e envie por WhatsApp, e-mail ou onde precisar.</p>
+          <div class="summary-text-wrap">
+            <textarea id="dSummaryText" class="summary-textarea" readonly spellcheck="false">Preencha os campos para gerar o resumo.</textarea>
+          </div>
+          <div class="summary-text-actions">
+            <span class="copy-feedback" id="dCopyFeedback" style="display:none;">Copiado!</span>
+            <button class="btn-primary" id="dCopyBtn">Copiar resumo</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="desktop-col desktop-col-sticky">
+        <div class="card">
+          <p class="step-eyebrow">Resultado em tempo real</p>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="slabel">Dose recomendada</div>
+              <div class="svalue" id="dOutD">—<span>m³/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Dose aplicada</div>
+              <div class="svalue" id="dOutDA">—<span>m³/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Metros lineares</div>
+              <div class="svalue" id="dOutML">—<span>m</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Bicos</div>
+              <div class="svalue" id="dOutB">—<span>un.</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Custo de transporte</div>
+              <div class="svalue" id="dOutTransp">—<span>R$/m³</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Viagens por dia</div>
+              <div class="svalue" id="dOutViagens">—<span>viagens</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Transporte estimado (dose recom.)</div>
+              <div class="svalue" id="dOutTranspEstimado">—<span>R$/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Transporte a realizar (dose apl.)</div>
+              <div class="svalue" id="dOutTranspRealizar">—<span>R$/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Aplicação estimada (dose recom.)</div>
+              <div class="svalue" id="dOutAplicEstimado">—<span>R$/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Aplicação a realizar (dose apl.)</div>
+              <div class="svalue" id="dOutAplicRealizar">—<span>R$/ha</span></div>
+            </div>
+          </div>
+          <div id="dAplicWarning"></div>
+          <div class="readout" id="dTotalEstimadoBlock" style="display:none; margin-top:18px;">
+            <span class="rlabel">Custo Total Estimado (Dose Recomendada)</span>
+            <span><span class="rvalue" id="dOutTotalEstimado">—</span><span class="runit">R$/ha</span></span>
+          </div>
+          <div class="readout" id="dTotalRealizarBlock" style="display:none;">
+            <span class="rlabel">Custo Total a Realizar (Dose Aplicada)</span>
+            <span><span class="rvalue" id="dOutTotalRealizar">—</span><span class="runit">R$/ha</span></span>
+          </div>
+          <div id="dBicosExtra"></div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const slides = document.querySelectorAll('.ob-slide');
+  const overlay = document.getElementById('onboarding');
+  let obIndex = 0;
+
+  function showSlide(i){
+    obIndex = i;
+    slides.forEach(s => s.classList.toggle('active', Number(s.dataset.slide) === i));
+  }
+  function finishOnboarding(){
+    overlay.style.display = 'none';
+  }
+
+  document.getElementById('obNext1').addEventListener('click', ()=> showSlide(1));
+  document.getElementById('obNext2').addEventListener('click', ()=> showSlide(2));
+  document.getElementById('obSkip1').addEventListener('click', finishOnboarding);
+  document.getElementById('obSkip2').addEventListener('click', finishOnboarding);
+  document.getElementById('obSkip3').addEventListener('click', finishOnboarding);
+  document.getElementById('obStart').addEventListener('click', finishOnboarding);
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script>
+const state = {
+  step: 1,
+  K: '',
+  TCH: '',
+  R: 1.40,
+  D: null,
+  DA: '',
+  CT: '',
+  EL: '1,50',
+  ML: null,
+  TM: '',
+  B: null,
+  KmRaio: ''
+};
+
+const scenarioChartRefs = {};
+
+function renderScenarioChart(ML, litrosTotal, canvasId){
+  canvasId = canvasId || 'scenarioChart';
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  if(scenarioChartRefs[canvasId]){ scenarioChartRefs[canvasId].destroy(); scenarioChartRefs[canvasId] = null; }
+
+  const wrap = canvas.parentElement;
+  const w = (wrap && wrap.clientWidth) ? wrap.clientWidth : 400;
+  const h = (wrap && wrap.clientHeight) ? wrap.clientHeight : 220;
+  canvas.width = w;
+  canvas.height = h;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+
+  const labels = [1,2,3,4,5,6,7,8];
+  const metros = labels.map(n => ML / n);
+  const litrosPorMetro = litrosTotal / ML;
+  const litros = labels.map(() => litrosPorMetro);
+
+  scenarioChartRefs[canvasId] = new Chart(canvas.getContext('2d'), {
+    type:'line',
+    data:{
+      labels: labels,
+      datasets:[
+        {
+          label:'Metros por bico',
+          data: metros,
+          borderColor:'#c48f04',
+          backgroundColor:'#c48f04',
+          borderDash:[6,4],
+          borderWidth:2,
+          pointRadius:5,
+          pointBackgroundColor:'#fbfcf8',
+          pointBorderColor:'#c48f04',
+          pointBorderWidth:2,
+          yAxisID:'y',
+          tension:0,
+          datalabels:{
+            align:'top',
+            offset:6,
+            color:'#8a6103',
+            font:{family:'IBM Plex Mono', size:11, weight:'600'},
+            formatter:(v)=> v.toLocaleString('pt-BR', {maximumFractionDigits:0})
+          }
+        },
+        {
+          label:'Litros por metro',
+          data: litros,
+          borderColor:'#1d5c2a',
+          backgroundColor:'#1d5c2a',
+          borderWidth:3,
+          pointRadius:0,
+          yAxisID:'y1',
+          tension:0,
+          datalabels:{
+            display:(ctx)=> ctx.dataIndex === labels.length - 1,
+            align:'right',
+            anchor:'center',
+            backgroundColor:'#1d5c2a',
+            color:'#fff',
+            borderRadius:4,
+            padding:{top:4,bottom:4,left:6,right:6},
+            font:{family:'IBM Plex Mono', size:12, weight:'700'},
+            formatter:(v)=> v.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1})
+          }
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      layout:{ padding:{ top:20, right:36 } },
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{
+          position:'bottom',
+          labels:{ font:{family:'Inter', size:12}, color:'#5a5c48', usePointStyle:true, boxWidth:8 }
+        },
+        tooltip:{
+          callbacks:{
+            label:(ctx)=>{
+              if(ctx.dataset.yAxisID === 'y1'){
+                return 'Litros/metro: ' + ctx.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1});
+              }
+              return 'Metros: ' + ctx.parsed.y.toLocaleString('pt-BR', {maximumFractionDigits:0});
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          title:{ display:true, text:'Bicos', font:{family:'Inter', size:12, weight:'600'}, color:'#1c1e16' },
+          grid:{ display:false },
+          ticks:{ color:'#5a5c48', font:{family:'IBM Plex Mono', size:11} }
+        },
+        y:{
+          position:'left',
+          title:{ display:true, text:'Metros', color:'#c48f04', font:{family:'Inter', size:12, weight:'600'} },
+          ticks:{ color:'#c48f04', font:{family:'IBM Plex Mono', size:11} },
+          grid:{ color:'#d7d9c5' },
+          beginAtZero:true
+        },
+        y1:{
+          position:'right',
+          title:{ display:true, text:'Litros/metro', color:'#1d5c2a', font:{family:'Inter', size:12, weight:'600'} },
+          ticks:{ color:'#1d5c2a', font:{family:'IBM Plex Mono', size:11} },
+          grid:{ display:false },
+          beginAtZero:true
+        }
+      }
+    },
+    plugins:[ChartDataLabels]
+  });
+
+  requestAnimationFrame(()=>{
+    if(scenarioChartRefs[canvasId]) scenarioChartRefs[canvasId].resize();
+  });
+}
+
+function fmt(n, d=2){
+  if(n === null || n === undefined || isNaN(n)) return '—';
+  return n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+function parseNum(v){
+  if(v === null || v === undefined || v === '') return NaN;
+  return parseFloat(String(v).replace(',', '.'));
+}
+
+const TANQUES = [10, 22, 30, 35];
+
+const TRANSPORTE_DATA = [{"km": 1, "viagensDia": 24.08, "m3Dia": 1444.7, "custoFixo": 2331.92, "custoVariavel": 390.53, "custoTotal": 2722.45, "rsM3": 1.88, "pF": 85.7, "pV": 14.3}, {"km": 2, "viagensDia": 22.25, "m3Dia": 1335.3, "custoFixo": 2331.92, "custoVariavel": 721.89, "custoTotal": 3053.81, "rsM3": 2.29, "pF": 76.4, "pV": 23.6}, {"km": 3, "viagensDia": 20.69, "m3Dia": 1241.2, "custoFixo": 2331.92, "custoVariavel": 1006.58, "custoTotal": 3338.5, "rsM3": 2.69, "pF": 69.8, "pV": 30.2}, {"km": 4, "viagensDia": 19.33, "m3Dia": 1159.6, "custoFixo": 2331.92, "custoVariavel": 1253.81, "custoTotal": 3585.73, "rsM3": 3.09, "pF": 65.0, "pV": 35.0}, {"km": 5, "viagensDia": 18.13, "m3Dia": 1088, "custoFixo": 2331.92, "custoVariavel": 1470.51, "custoTotal": 3802.44, "rsM3": 3.49, "pF": 61.3, "pV": 38.7}, {"km": 6, "viagensDia": 17.08, "m3Dia": 1024.7, "custoFixo": 2331.92, "custoVariavel": 1662.02, "custoTotal": 3993.95, "rsM3": 3.9, "pF": 58.4, "pV": 41.6}, {"km": 7, "viagensDia": 16.14, "m3Dia": 968.4, "custoFixo": 2331.92, "custoVariavel": 1832.48, "custoTotal": 4164.41, "rsM3": 4.3, "pF": 56.0, "pV": 44.0}, {"km": 8, "viagensDia": 15.3, "m3Dia": 918.0, "custoFixo": 2331.92, "custoVariavel": 1985.19, "custoTotal": 4317.12, "rsM3": 4.7, "pF": 54.0, "pV": 46.0}, {"km": 9, "viagensDia": 14.54, "m3Dia": 872.6, "custoFixo": 2331.92, "custoVariavel": 2122.78, "custoTotal": 4454.7, "rsM3": 5.11, "pF": 52.3, "pV": 47.7}, {"km": 10, "viagensDia": 13.86, "m3Dia": 831.4, "custoFixo": 2331.92, "custoVariavel": 2247.39, "custoTotal": 4579.31, "rsM3": 5.51, "pF": 50.9, "pV": 49.1}, {"km": 11, "viagensDia": 13.23, "m3Dia": 793.9, "custoFixo": 2331.92, "custoVariavel": 2360.77, "custoTotal": 4692.69, "rsM3": 5.91, "pF": 49.7, "pV": 50.3}, {"km": 12, "viagensDia": 12.66, "m3Dia": 759.7, "custoFixo": 2331.92, "custoVariavel": 2464.38, "custoTotal": 4796.3, "rsM3": 6.31, "pF": 48.6, "pV": 51.4}, {"km": 13, "viagensDia": 12.14, "m3Dia": 728.3, "custoFixo": 2331.92, "custoVariavel": 2559.42, "custoTotal": 4891.35, "rsM3": 6.72, "pF": 47.7, "pV": 52.3}, {"km": 14, "viagensDia": 11.66, "m3Dia": 699.4, "custoFixo": 2331.92, "custoVariavel": 2646.92, "custoTotal": 4978.85, "rsM3": 7.12, "pF": 46.8, "pV": 53.2}, {"km": 15, "viagensDia": 11.21, "m3Dia": 672.7, "custoFixo": 2331.92, "custoVariavel": 2727.74, "custoTotal": 5059.67, "rsM3": 7.52, "pF": 46.1, "pV": 53.9}, {"km": 16, "viagensDia": 10.8, "m3Dia": 648.0, "custoFixo": 2331.92, "custoVariavel": 2802.62, "custoTotal": 5134.55, "rsM3": 7.92, "pF": 45.4, "pV": 54.6}, {"km": 17, "viagensDia": 10.42, "m3Dia": 625.0, "custoFixo": 2331.92, "custoVariavel": 2872.19, "custoTotal": 5204.12, "rsM3": 8.33, "pF": 44.8, "pV": 55.2}, {"km": 18, "viagensDia": 10.06, "m3Dia": 603.6, "custoFixo": 2331.92, "custoVariavel": 2937.0, "custoTotal": 5268.92, "rsM3": 8.73, "pF": 44.3, "pV": 55.7}, {"km": 19, "viagensDia": 9.73, "m3Dia": 583.6, "custoFixo": 2331.92, "custoVariavel": 2997.51, "custoTotal": 5329.43, "rsM3": 9.13, "pF": 43.8, "pV": 56.2}, {"km": 20, "viagensDia": 9.42, "m3Dia": 564.9, "custoFixo": 2331.92, "custoVariavel": 3054.14, "custoTotal": 5386.07, "rsM3": 9.53, "pF": 43.3, "pV": 56.7}, {"km": 21, "viagensDia": 9.12, "m3Dia": 547.4, "custoFixo": 2331.92, "custoVariavel": 3107.26, "custoTotal": 5439.18, "rsM3": 9.94, "pF": 42.9, "pV": 57.1}, {"km": 22, "viagensDia": 8.85, "m3Dia": 530.9, "custoFixo": 2331.92, "custoVariavel": 3157.17, "custoTotal": 5489.1, "rsM3": 10.34, "pF": 42.5, "pV": 57.5}, {"km": 23, "viagensDia": 8.59, "m3Dia": 515.4, "custoFixo": 2331.92, "custoVariavel": 3204.17, "custoTotal": 5536.09, "rsM3": 10.74, "pF": 42.1, "pV": 57.9}, {"km": 24, "viagensDia": 8.35, "m3Dia": 500.7, "custoFixo": 2331.92, "custoVariavel": 3248.5, "custoTotal": 5580.42, "rsM3": 11.14, "pF": 41.8, "pV": 58.2}, {"km": 25, "viagensDia": 8.11, "m3Dia": 486.9, "custoFixo": 2331.92, "custoVariavel": 3290.37, "custoTotal": 5622.3, "rsM3": 11.55, "pF": 41.5, "pV": 58.5}, {"km": 26, "viagensDia": 7.9, "m3Dia": 473.8, "custoFixo": 2331.92, "custoVariavel": 3330.0, "custoTotal": 5661.92, "rsM3": 11.95, "pF": 41.2, "pV": 58.8}, {"km": 27, "viagensDia": 7.69, "m3Dia": 461.4, "custoFixo": 2331.92, "custoVariavel": 3367.55, "custoTotal": 5699.48, "rsM3": 12.35, "pF": 40.9, "pV": 59.1}, {"km": 28, "viagensDia": 7.49, "m3Dia": 449.6, "custoFixo": 2331.92, "custoVariavel": 3403.19, "custoTotal": 5735.11, "rsM3": 12.76, "pF": 40.7, "pV": 59.3}, {"km": 29, "viagensDia": 7.31, "m3Dia": 438.4, "custoFixo": 2331.92, "custoVariavel": 3437.05, "custoTotal": 5768.97, "rsM3": 13.16, "pF": 40.4, "pV": 59.6}, {"km": 30, "viagensDia": 7.13, "m3Dia": 427.8, "custoFixo": 2331.92, "custoVariavel": 3469.27, "custoTotal": 5801.19, "rsM3": 13.56, "pF": 40.2, "pV": 59.8}, {"km": 31, "viagensDia": 6.96, "m3Dia": 417.7, "custoFixo": 2331.92, "custoVariavel": 3499.96, "custoTotal": 5831.88, "rsM3": 13.96, "pF": 40.0, "pV": 60.0}, {"km": 32, "viagensDia": 6.8, "m3Dia": 408, "custoFixo": 2331.92, "custoVariavel": 3529.23, "custoTotal": 5861.15, "rsM3": 14.37, "pF": 39.8, "pV": 60.2}, {"km": 33, "viagensDia": 6.65, "m3Dia": 398.8, "custoFixo": 2331.92, "custoVariavel": 3557.18, "custoTotal": 5889.1, "rsM3": 14.77, "pF": 39.6, "pV": 60.4}, {"km": 34, "viagensDia": 6.5, "m3Dia": 389.9, "custoFixo": 2331.92, "custoVariavel": 3583.89, "custoTotal": 5915.81, "rsM3": 15.17, "pF": 39.4, "pV": 60.6}, {"km": 35, "viagensDia": 6.36, "m3Dia": 381.5, "custoFixo": 2331.92, "custoVariavel": 3609.44, "custoTotal": 5941.36, "rsM3": 15.57, "pF": 39.2, "pV": 60.8}, {"km": 36, "viagensDia": 6.22, "m3Dia": 373.4, "custoFixo": 2331.92, "custoVariavel": 3633.91, "custoTotal": 5965.84, "rsM3": 15.98, "pF": 39.1, "pV": 60.9}, {"km": 37, "viagensDia": 6.09, "m3Dia": 365.7, "custoFixo": 2331.92, "custoVariavel": 3657.37, "custoTotal": 5989.29, "rsM3": 16.38, "pF": 38.9, "pV": 61.1}, {"km": 38, "viagensDia": 5.97, "m3Dia": 358.2, "custoFixo": 2331.92, "custoVariavel": 3679.87, "custoTotal": 6011.79, "rsM3": 16.78, "pF": 38.8, "pV": 61.2}, {"km": 39, "viagensDia": 5.85, "m3Dia": 351.1, "custoFixo": 2331.92, "custoVariavel": 3701.47, "custoTotal": 6033.4, "rsM3": 17.18, "pF": 38.7, "pV": 61.3}, {"km": 40, "viagensDia": 5.74, "m3Dia": 344.2, "custoFixo": 2331.92, "custoVariavel": 3722.24, "custoTotal": 6054.16, "rsM3": 17.59, "pF": 38.5, "pV": 61.5}, {"km": 41, "viagensDia": 5.63, "m3Dia": 337.7, "custoFixo": 2331.92, "custoVariavel": 3742.2, "custoTotal": 6074.13, "rsM3": 17.99, "pF": 38.4, "pV": 61.6}, {"km": 42, "viagensDia": 5.52, "m3Dia": 331.3, "custoFixo": 2331.92, "custoVariavel": 3761.42, "custoTotal": 6093.34, "rsM3": 18.39, "pF": 38.3, "pV": 61.7}, {"km": 43, "viagensDia": 5.42, "m3Dia": 325.2, "custoFixo": 2331.92, "custoVariavel": 3779.92, "custoTotal": 6111.85, "rsM3": 18.79, "pF": 38.2, "pV": 61.8}, {"km": 44, "viagensDia": 5.32, "m3Dia": 319.3, "custoFixo": 2331.92, "custoVariavel": 3797.76, "custoTotal": 6129.68, "rsM3": 19.2, "pF": 38.0, "pV": 62.0}, {"km": 45, "viagensDia": 5.23, "m3Dia": 313.6, "custoFixo": 2331.92, "custoVariavel": 3814.96, "custoTotal": 6146.88, "rsM3": 19.6, "pF": 37.9, "pV": 62.1}, {"km": 46, "viagensDia": 5.14, "m3Dia": 308.1, "custoFixo": 2331.92, "custoVariavel": 3831.56, "custoTotal": 6163.48, "rsM3": 20.0, "pF": 37.8, "pV": 62.2}, {"km": 47, "viagensDia": 5.05, "m3Dia": 302.8, "custoFixo": 2331.92, "custoVariavel": 3847.59, "custoTotal": 6179.51, "rsM3": 20.4, "pF": 37.7, "pV": 62.3}, {"km": 48, "viagensDia": 4.96, "m3Dia": 297.7, "custoFixo": 2331.92, "custoVariavel": 3863.08, "custoTotal": 6195.0, "rsM3": 20.81, "pF": 37.6, "pV": 62.4}, {"km": 49, "viagensDia": 4.88, "m3Dia": 292.8, "custoFixo": 2331.92, "custoVariavel": 3878.05, "custoTotal": 6209.97, "rsM3": 21.21, "pF": 37.6, "pV": 62.4}, {"km": 50, "viagensDia": 4.8, "m3Dia": 288, "custoFixo": 2331.92, "custoVariavel": 3892.53, "custoTotal": 6224.46, "rsM3": 21.61, "pF": 37.5, "pV": 62.5}, {"km": 51, "viagensDia": 4.72, "m3Dia": 283.4, "custoFixo": 2331.92, "custoVariavel": 3906.55, "custoTotal": 6238.48, "rsM3": 22.02, "pF": 37.4, "pV": 62.6}, {"km": 52, "viagensDia": 4.65, "m3Dia": 278.9, "custoFixo": 2331.92, "custoVariavel": 3920.13, "custoTotal": 6252.05, "rsM3": 22.42, "pF": 37.3, "pV": 62.7}, {"km": 53, "viagensDia": 4.58, "m3Dia": 274.5, "custoFixo": 2331.92, "custoVariavel": 3933.28, "custoTotal": 6265.2, "rsM3": 22.82, "pF": 37.2, "pV": 62.8}, {"km": 54, "viagensDia": 4.51, "m3Dia": 270.3, "custoFixo": 2331.92, "custoVariavel": 3946.03, "custoTotal": 6277.95, "rsM3": 23.22, "pF": 37.1, "pV": 62.9}, {"km": 55, "viagensDia": 4.44, "m3Dia": 266.2, "custoFixo": 2331.92, "custoVariavel": 3958.39, "custoTotal": 6290.31, "rsM3": 23.63, "pF": 37.1, "pV": 62.9}, {"km": 56, "viagensDia": 4.37, "m3Dia": 262.3, "custoFixo": 2331.92, "custoVariavel": 3970.38, "custoTotal": 6302.31, "rsM3": 24.03, "pF": 37.0, "pV": 63.0}, {"km": 57, "viagensDia": 4.31, "m3Dia": 258.4, "custoFixo": 2331.92, "custoVariavel": 3982.03, "custoTotal": 6313.95, "rsM3": 24.43, "pF": 36.9, "pV": 63.1}, {"km": 58, "viagensDia": 4.25, "m3Dia": 254.7, "custoFixo": 2331.92, "custoVariavel": 3993.33, "custoTotal": 6325.26, "rsM3": 24.83, "pF": 36.9, "pV": 63.1}, {"km": 59, "viagensDia": 4.18, "m3Dia": 251.1, "custoFixo": 2331.92, "custoVariavel": 4004.32, "custoTotal": 6336.24, "rsM3": 25.24, "pF": 36.8, "pV": 63.2}, {"km": 60, "viagensDia": 4.13, "m3Dia": 247.6, "custoFixo": 2331.92, "custoVariavel": 4015.0, "custoTotal": 6346.92, "rsM3": 25.64, "pF": 36.7, "pV": 63.3}, {"km": 61, "viagensDia": 4.07, "m3Dia": 244.1, "custoFixo": 2331.92, "custoVariavel": 4025.38, "custoTotal": 6357.3, "rsM3": 26.04, "pF": 36.7, "pV": 63.3}, {"km": 62, "viagensDia": 4.01, "m3Dia": 240.8, "custoFixo": 2331.92, "custoVariavel": 4035.47, "custoTotal": 6367.4, "rsM3": 26.44, "pF": 36.6, "pV": 63.4}, {"km": 63, "viagensDia": 3.96, "m3Dia": 237.5, "custoFixo": 2331.92, "custoVariavel": 4045.3, "custoTotal": 6377.22, "rsM3": 26.85, "pF": 36.6, "pV": 63.4}, {"km": 64, "viagensDia": 3.91, "m3Dia": 234.4, "custoFixo": 2331.92, "custoVariavel": 4054.86, "custoTotal": 6386.78, "rsM3": 27.25, "pF": 36.5, "pV": 63.5}, {"km": 65, "viagensDia": 3.86, "m3Dia": 231.3, "custoFixo": 2331.92, "custoVariavel": 4064.17, "custoTotal": 6396.1, "rsM3": 27.65, "pF": 36.5, "pV": 63.5}, {"km": 66, "viagensDia": 3.81, "m3Dia": 228.3, "custoFixo": 2331.92, "custoVariavel": 4073.24, "custoTotal": 6405.17, "rsM3": 28.05, "pF": 36.4, "pV": 63.6}, {"km": 67, "viagensDia": 3.76, "m3Dia": 225.4, "custoFixo": 2331.92, "custoVariavel": 4082.08, "custoTotal": 6414.01, "rsM3": 28.46, "pF": 36.4, "pV": 63.6}, {"km": 68, "viagensDia": 3.71, "m3Dia": 222.5, "custoFixo": 2331.92, "custoVariavel": 4090.7, "custoTotal": 6422.62, "rsM3": 28.86, "pF": 36.3, "pV": 63.7}, {"km": 69, "viagensDia": 3.66, "m3Dia": 219.8, "custoFixo": 2331.92, "custoVariavel": 4099.1, "custoTotal": 6431.02, "rsM3": 29.26, "pF": 36.3, "pV": 63.7}, {"km": 70, "viagensDia": 3.62, "m3Dia": 217.1, "custoFixo": 2331.92, "custoVariavel": 4107.29, "custoTotal": 6439.22, "rsM3": 29.67, "pF": 36.2, "pV": 63.8}, {"km": 71, "viagensDia": 3.57, "m3Dia": 214.4, "custoFixo": 2331.92, "custoVariavel": 4115.29, "custoTotal": 6447.21, "rsM3": 30.07, "pF": 36.2, "pV": 63.8}, {"km": 72, "viagensDia": 3.53, "m3Dia": 211.8, "custoFixo": 2331.92, "custoVariavel": 4123.09, "custoTotal": 6455.02, "rsM3": 30.47, "pF": 36.1, "pV": 63.9}, {"km": 73, "viagensDia": 3.49, "m3Dia": 209.3, "custoFixo": 2331.92, "custoVariavel": 4130.71, "custoTotal": 6462.63, "rsM3": 30.87, "pF": 36.1, "pV": 63.9}, {"km": 74, "viagensDia": 3.45, "m3Dia": 206.9, "custoFixo": 2331.92, "custoVariavel": 4138.15, "custoTotal": 6470.07, "rsM3": 31.28, "pF": 36.0, "pV": 64.0}, {"km": 75, "viagensDia": 3.41, "m3Dia": 204.5, "custoFixo": 2331.92, "custoVariavel": 4145.41, "custoTotal": 6477.34, "rsM3": 31.68, "pF": 36.0, "pV": 64.0}, {"km": 76, "viagensDia": 3.37, "m3Dia": 202.1, "custoFixo": 2331.92, "custoVariavel": 4152.51, "custoTotal": 6484.44, "rsM3": 32.08, "pF": 36.0, "pV": 64.0}, {"km": 77, "viagensDia": 3.33, "m3Dia": 199.8, "custoFixo": 2331.92, "custoVariavel": 4159.45, "custoTotal": 6491.37, "rsM3": 32.48, "pF": 35.9, "pV": 64.1}, {"km": 78, "viagensDia": 3.29, "m3Dia": 197.6, "custoFixo": 2331.92, "custoVariavel": 4166.23, "custoTotal": 6498.16, "rsM3": 32.89, "pF": 35.9, "pV": 64.1}, {"km": 79, "viagensDia": 3.26, "m3Dia": 195.4, "custoFixo": 2331.92, "custoVariavel": 4172.86, "custoTotal": 6504.79, "rsM3": 33.29, "pF": 35.8, "pV": 64.2}, {"km": 80, "viagensDia": 3.22, "m3Dia": 193.3, "custoFixo": 2331.92, "custoVariavel": 4179.35, "custoTotal": 6511.28, "rsM3": 33.69, "pF": 35.8, "pV": 64.2}, {"km": 81, "viagensDia": 3.19, "m3Dia": 191.2, "custoFixo": 2331.92, "custoVariavel": 4185.7, "custoTotal": 6517.62, "rsM3": 34.09, "pF": 35.8, "pV": 64.2}, {"km": 82, "viagensDia": 3.15, "m3Dia": 189.1, "custoFixo": 2331.92, "custoVariavel": 4191.91, "custoTotal": 6523.83, "rsM3": 34.5, "pF": 35.7, "pV": 64.3}, {"km": 83, "viagensDia": 3.12, "m3Dia": 187.1, "custoFixo": 2331.92, "custoVariavel": 4197.99, "custoTotal": 6529.91, "rsM3": 34.9, "pF": 35.7, "pV": 64.3}, {"km": 84, "viagensDia": 3.09, "m3Dia": 185.1, "custoFixo": 2331.92, "custoVariavel": 4203.94, "custoTotal": 6535.86, "rsM3": 35.3, "pF": 35.7, "pV": 64.3}, {"km": 85, "viagensDia": 3.05, "m3Dia": 183.2, "custoFixo": 2331.92, "custoVariavel": 4209.76, "custoTotal": 6541.69, "rsM3": 35.7, "pF": 35.6, "pV": 64.4}, {"km": 86, "viagensDia": 3.02, "m3Dia": 181.3, "custoFixo": 2331.92, "custoVariavel": 4215.47, "custoTotal": 6547.39, "rsM3": 36.11, "pF": 35.6, "pV": 64.4}, {"km": 87, "viagensDia": 2.99, "m3Dia": 179.5, "custoFixo": 2331.92, "custoVariavel": 4221.06, "custoTotal": 6552.98, "rsM3": 36.51, "pF": 35.6, "pV": 64.4}, {"km": 88, "viagensDia": 2.96, "m3Dia": 177.7, "custoFixo": 2331.92, "custoVariavel": 4226.54, "custoTotal": 6558.46, "rsM3": 36.91, "pF": 35.6, "pV": 64.4}, {"km": 89, "viagensDia": 2.93, "m3Dia": 175.9, "custoFixo": 2331.92, "custoVariavel": 4231.91, "custoTotal": 6563.83, "rsM3": 37.31, "pF": 35.5, "pV": 64.5}, {"km": 90, "viagensDia": 2.9, "m3Dia": 174.2, "custoFixo": 2331.92, "custoVariavel": 4237.17, "custoTotal": 6569.09, "rsM3": 37.72, "pF": 35.5, "pV": 64.5}, {"km": 91, "viagensDia": 2.87, "m3Dia": 172.5, "custoFixo": 2331.92, "custoVariavel": 4242.33, "custoTotal": 6574.25, "rsM3": 38.12, "pF": 35.5, "pV": 64.5}, {"km": 92, "viagensDia": 2.85, "m3Dia": 170.8, "custoFixo": 2331.92, "custoVariavel": 4247.39, "custoTotal": 6579.31, "rsM3": 38.52, "pF": 35.4, "pV": 64.6}, {"km": 93, "viagensDia": 2.82, "m3Dia": 169.2, "custoFixo": 2331.92, "custoVariavel": 4252.35, "custoTotal": 6584.27, "rsM3": 38.93, "pF": 35.4, "pV": 64.6}, {"km": 94, "viagensDia": 2.79, "m3Dia": 167.5, "custoFixo": 2331.92, "custoVariavel": 4257.22, "custoTotal": 6589.14, "rsM3": 39.33, "pF": 35.4, "pV": 64.6}, {"km": 95, "viagensDia": 2.77, "m3Dia": 166.0, "custoFixo": 2331.92, "custoVariavel": 4261.99, "custoTotal": 6593.92, "rsM3": 39.73, "pF": 35.4, "pV": 64.6}, {"km": 96, "viagensDia": 2.74, "m3Dia": 164.4, "custoFixo": 2331.92, "custoVariavel": 4266.68, "custoTotal": 6598.61, "rsM3": 40.13, "pF": 35.3, "pV": 64.7}, {"km": 97, "viagensDia": 2.71, "m3Dia": 162.9, "custoFixo": 2331.92, "custoVariavel": 4271.28, "custoTotal": 6603.21, "rsM3": 40.54, "pF": 35.3, "pV": 64.7}, {"km": 98, "viagensDia": 2.69, "m3Dia": 161.4, "custoFixo": 2331.92, "custoVariavel": 4275.8, "custoTotal": 6607.72, "rsM3": 40.94, "pF": 35.3, "pV": 64.7}, {"km": 99, "viagensDia": 2.67, "m3Dia": 159.9, "custoFixo": 2331.92, "custoVariavel": 4280.23, "custoTotal": 6612.16, "rsM3": 41.34, "pF": 35.3, "pV": 64.7}, {"km": 100, "viagensDia": 2.64, "m3Dia": 158.5, "custoFixo": 2331.92, "custoVariavel": 4284.59, "custoTotal": 6616.51, "rsM3": 41.74, "pF": 35.2, "pV": 64.8}];
+
+function lookupTransporte(km){
+  const n = Math.round(parseNum(km));
+  if(isNaN(n)) return null;
+  const clamped = Math.min(Math.max(n, 1), 100);
+  return TRANSPORTE_DATA.find(r => r.km === clamped) || null;
+}
+
+// ===== Custo de Aplicação (Figura 41 — R$/m³ por distância x dose) =====
+const APLIC_DOSES = [20, 25, 30, 35, 40];
+const APLIC_DIST = [0, 50, 100, 200, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000];
+const APLIC_MATRIX = [
+  [5.36, 5.07, 4.93, 4.77, 4.68],
+  [5.54, 5.25, 5.11, 4.96, 4.87],
+  [5.73, 5.43, 5.29, 5.14, 5.05],
+  [6.09, 5.80, 5.66, 5.50, 5.41],
+  [6.46, 6.17, 6.02, 5.87, 5.78],
+  [6.82, 6.53, 6.39, 6.24, 6.15],
+  [7.19, 6.90, 6.76, 6.60, 6.51],
+  [8.10, 7.81, 7.67, 7.52, 7.43],
+  [9.02, 8.73, 8.58, 8.43, 8.34],
+  [9.93, 9.64, 9.50, 9.34, 9.25],
+  [10.85, 10.55, 10.41, 10.26, 10.17],
+  [11.76, 11.47, 11.33, 11.17, 11.08],
+  [12.67, 12.38, 12.24, 12.09, 12.00]
+];
+
+function bracket(arr, v){
+  let i0 = 0;
+  for(let i = 0; i < arr.length - 1; i++){
+    if(v >= arr[i]) i0 = i;
+  }
+  const i1 = Math.min(i0 + 1, arr.length - 1);
+  return [i0, i1];
+}
+
+function calcCustoAplicacao(dist, dose){
+  const d = parseNum(dist);
+  const q = parseNum(dose);
+  if(isNaN(d) || isNaN(q) || q <= 0) return null;
+
+  const dClamped = Math.min(Math.max(d, APLIC_DIST[0]), APLIC_DIST[APLIC_DIST.length - 1]);
+  const qClamped = Math.min(Math.max(q, APLIC_DOSES[0]), APLIC_DOSES[APLIC_DOSES.length - 1]);
+
+  const [ri0, ri1] = bracket(APLIC_DIST, dClamped);
+  const [ci0, ci1] = bracket(APLIC_DOSES, qClamped);
+
+  const rFrac = (APLIC_DIST[ri1] === APLIC_DIST[ri0]) ? 0 : (dClamped - APLIC_DIST[ri0]) / (APLIC_DIST[ri1] - APLIC_DIST[ri0]);
+  const cFrac = (APLIC_DOSES[ci1] === APLIC_DOSES[ci0]) ? 0 : (qClamped - APLIC_DOSES[ci0]) / (APLIC_DOSES[ci1] - APLIC_DOSES[ci0]);
+
+  const v00 = APLIC_MATRIX[ri0][ci0];
+  const v01 = APLIC_MATRIX[ri0][ci1];
+  const v10 = APLIC_MATRIX[ri1][ci0];
+  const v11 = APLIC_MATRIX[ri1][ci1];
+
+  const vTop = v00 + (v01 - v00) * cFrac;
+  const vBottom = v10 + (v11 - v10) * cFrac;
+  const rsM3 = vTop + (vBottom - vTop) * rFrac;
+
+  return {
+    rsM3: rsM3,
+    rsHa: rsM3 * q,
+    approx: (d !== dClamped) || (q !== qClamped)
+  };
+}
+
+
+const LIMITS = {
+  K:   { min:0.5,  max:10,   label:'Concentração de potássio (K)',  unit:'%',    msg:'Informe um valor entre 0,5% e 10%.' },
+  TCH: { min:45,   max:200,  label:'Produtividade de cana viável',  unit:'t/ha', msg:'Informe um valor entre 45 e 200 t/ha.' },
+  DA:  { min:10,   max:45,   label:'Dose aplicada',                 unit:'m³/ha',msg:'Informe uma dose entre 10 e 45 m³/ha.' },
+  TM:  { min:100,  max:2000, label:'Tiro médio',                    unit:'m',    msg:'Informe um tiro médio entre 100 e 2.000 m.' }
+};
+
+function isInRange(value, key){
+  const n = parseNum(value);
+  if(isNaN(n)) return false;
+  return n >= LIMITS[key].min && n <= LIMITS[key].max;
+}
+
+function rangeWarning(value, key){
+  const n = parseNum(value);
+  if(value === '' || isNaN(n)) return '';
+  if(n < LIMITS[key].min || n > LIMITS[key].max){
+    return `<p class="hint" style="color:var(--danger);">${LIMITS[key].msg}</p>`;
+  }
+  return '';
+}
+
+
+const BICOS_LIMITE = 8;
+const BICOS_MIN_OTIMIZADO = 5;
+function statusBicos(b){
+  if(b === null || isNaN(b) || b <= BICOS_LIMITE) return {tipo:'normal'};
+  const otimizado = Math.floor(b / 2);
+  if(otimizado >= BICOS_MIN_OTIMIZADO) return {tipo:'otimizado', valor:otimizado};
+  return {tipo:'reabastecer'};
+}
+
+function updateGauge(){
+  const pct = state.step * 25;
+  document.getElementById('gaugeFill').style.height = pct + '%';
+  document.getElementById('gaugeLabel').innerHTML = 'Etapa<br>' + state.step + ' de 4';
+}
+
+function calcD(){
+  const k = parseNum(state.K);
+  const tch = parseNum(state.TCH);
+  const r = parseNum(state.R);
+  if(isInRange(state.K,'K') && isInRange(state.TCH,'TCH') && r > 0){
+    state.D = (tch * r) / k;
+  } else {
+    state.D = null;
+  }
+}
+
+function calcML(){
+  const da = parseNum(state.DA);
+  const ct = parseNum(state.CT);
+  const el = parseNum(state.EL);
+  if(isInRange(state.DA,'DA') && ct >= 0 && el > 0){
+    state.ML = (ct / da) * (10000 / el);
+  } else {
+    state.ML = null;
+  }
+}
+
+function calcB(){
+  const tm = parseNum(state.TM);
+  if(isInRange(state.TM,'TM') && state.ML !== null){
+    state.B = state.ML / tm;
+  } else {
+    state.B = null;
+  }
+}
+
+function goTo(step){
+  state.step = step;
+  render();
+}
+
+function render(){
+  updateGauge();
+  const c = document.getElementById('stepContainer');
+
+  if(state.step === 1){
+    calcD();
+    c.innerHTML = `
+      <div class="card">
+        <p class="step-eyebrow">Etapa 1 de 4</p>
+        <h2 class="step-title">Dose recomendada</h2>
+
+        <div class="field">
+          <label for="fK">Concentração de potássio (K)</label>
+          <div class="input-row">
+            <input type="text" id="fK" inputmode="decimal" value="${state.K}" placeholder="Ex: 3,50">
+            <span class="unit">%</span>
+          </div>
+          ${rangeWarning(state.K,'K')}
+        </div>
+
+        <div class="field">
+          <label for="fTCH">Produtividade de cana viável (TCH)</label>
+          <div class="input-row">
+            <input type="text" id="fTCH" inputmode="decimal" value="${state.TCH}" placeholder="Ex: 85">
+            <span class="unit">t/ha</span>
+          </div>
+          ${rangeWarning(state.TCH,'TCH')}
+        </div>
+
+        <div class="field">
+          <label for="fR">Taxa de reposição de potássio (R)</label>
+          <div class="slider-row">
+            <input type="range" id="fR" min="1.00" max="2.00" step="0.01" value="${state.R}">
+            <span class="slider-value" id="rValue">${fmt(state.R)}</span>
+          </div>
+          <p class="hint">Padrão: 1,40 &middot; ajustável entre 1,00 e 2,00</p>
+        </div>
+
+        <div class="readout">
+          <span class="rlabel">Dose recomendada (D)</span>
+          <span><span class="rvalue">${fmt(state.D)}</span><span class="runit">m³/ha</span></span>
+        </div>
+
+        <div class="actions">
+          <span></span>
+          <button class="btn-primary" id="next1" ${state.D===null?'disabled':''}>Continuar</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('fK').addEventListener('input', e=>{ state.K = e.target.value; });
+    document.getElementById('fK').addEventListener('change', ()=>{ calcD(); render(); });
+    document.getElementById('fTCH').addEventListener('input', e=>{ state.TCH = e.target.value; });
+    document.getElementById('fTCH').addEventListener('change', ()=>{ calcD(); render(); });
+    document.getElementById('fR').addEventListener('input', e=>{
+      state.R = e.target.value;
+      document.getElementById('rValue').textContent = fmt(parseNum(state.R));
+      calcD();
+      document.querySelector('.readout .rvalue').textContent = fmt(state.D);
+      document.getElementById('next1').disabled = state.D===null;
+    });
+    document.getElementById('next1').addEventListener('click', ()=>{ if(!state.DA) state.DA = state.D ? state.D.toFixed(2) : ''; goTo(2); });
+
+  } else if(state.step === 2){
+    const da = parseNum(state.DA);
+    let diffPct = null;
+    if(state.D && da > 0){
+      diffPct = ((da - state.D) / state.D) * 100;
+    }
+    const showWarning = diffPct !== null && Math.abs(diffPct) > 20;
+
+    c.innerHTML = `
+      <div class="card">
+        <p class="step-eyebrow">Etapa 2 de 4</p>
+        <h2 class="step-title">Dose aplicada</h2>
+
+        <div class="readout">
+          <span class="rlabel">Referência &mdash; dose recomendada (D)</span>
+          <span><span class="rvalue">${fmt(state.D)}</span><span class="runit">m³/ha</span></span>
+        </div>
+
+        <div class="field">
+          <label for="fDA">Dose que será aplicada (DA)</label>
+          <div class="input-row">
+            <input type="text" id="fDA" inputmode="decimal" value="${state.DA}" placeholder="Ex: ${state.D ? state.D.toFixed(2) : '0,00'}">
+            <span class="unit">m³/ha</span>
+          </div>
+          <p class="hint">Pode ser igual à recomendação ou ajustada conforme a decisão do operador.</p>
+          ${rangeWarning(state.DA,'DA')}
+        </div>
+
+        ${showWarning ? `
+        <div class="warning">
+          <strong>⚠</strong>
+          <span>A dose aplicada difere ${fmt(Math.abs(diffPct),0)}% da recomendação. Verifique antes de continuar.</span>
+        </div>` : ''}
+
+        <div class="actions">
+          <button class="btn-ghost" id="back2">Voltar</button>
+          <button class="btn-primary" id="next2" ${!(da>0 && isInRange(state.DA,'DA'))?'disabled':''}>Continuar</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('fDA').addEventListener('input', e=>{ state.DA = e.target.value; });
+    document.getElementById('fDA').addEventListener('change', ()=>{ render(); });
+    document.getElementById('back2').addEventListener('click', ()=> goTo(1));
+    document.getElementById('next2').addEventListener('click', ()=> goTo(3));
+
+  } else if(state.step === 3){
+    calcML();
+    c.innerHTML = `
+      <div class="card">
+        <p class="step-eyebrow">Etapa 3 de 4</p>
+        <h2 class="step-title">Metros lineares</h2>
+
+        <div class="field">
+          <label>Capacidade do tanque (CT)</label>
+          <div class="tank-options">
+            ${TANQUES.map(v => `<button type="button" class="tank-btn ${String(state.CT)===String(v)?'selected':''}" data-value="${v}">${v} m³</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fEL">Espaçamento da lavoura (EL)</label>
+          <div class="input-row">
+            <input type="text" id="fEL" inputmode="decimal" value="${state.EL}" placeholder="Ex: 1,50">
+            <span class="unit">m</span>
+          </div>
+        </div>
+
+        <div class="readout">
+          <span class="rlabel">Metros lineares (ML)</span>
+          <span><span class="rvalue">${fmt(state.ML)}</span><span class="runit">m</span></span>
+        </div>
+
+        <div class="actions">
+          <button class="btn-ghost" id="back3">Voltar</button>
+          <button class="btn-primary" id="next3" ${state.ML===null?'disabled':''}>Continuar</button>
+        </div>
+      </div>
+    `;
+
+    document.querySelectorAll('.tank-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{ state.CT = btn.dataset.value; calcML(); render(); });
+    });
+    document.getElementById('fEL').addEventListener('input', e=>{ state.EL = e.target.value; });
+    document.getElementById('fEL').addEventListener('change', ()=>{ calcML(); render(); });
+    document.getElementById('back3').addEventListener('click', ()=> goTo(2));
+    document.getElementById('next3').addEventListener('click', ()=> goTo(4));
+
+  } else if(state.step === 4){
+    calcML();
+    calcB();
+    c.innerHTML = `
+      <div class="card">
+        <p class="step-eyebrow">Etapa 4 de 4</p>
+        <h2 class="step-title">Bicos necessários</h2>
+
+        <div class="field">
+          <label for="fTM">Tiro médio (linha entre carreadores)</label>
+          <div class="input-row">
+            <input type="text" id="fTM" inputmode="decimal" value="${state.TM}" placeholder="Ex: 120">
+            <span class="unit">m</span>
+          </div>
+          ${rangeWarning(state.TM,'TM')}
+        </div>
+
+        <div class="readout">
+          <span class="rlabel">Bicos (B)</span>
+          <span><span class="rvalue">${fmt(state.B,1)}</span><span class="runit">bicos</span></span>
+        </div>
+
+        ${(() => {
+          const s = statusBicos(state.B);
+          if(s.tipo === 'otimizado'){
+            return `
+            <div class="summary-item" style="margin-bottom:22px;">
+              <div class="slabel">Bicos otimizados (ida e volta)</div>
+              <div class="svalue">${s.valor}<span>bicos</span></div>
+              <p class="hint" style="margin-top:8px;">Acima de ${BICOS_LIMITE} bicos, o trator pode ir e voltar usando ${s.valor} bicos para esvaziar 100% do tanque, otimizando a aplicação.</p>
+            </div>`;
+          }
+          if(s.tipo === 'reabastecer'){
+            return `
+            <div class="warning">
+              <strong>⚠</strong>
+              <span>A otimização resultaria em menos de ${BICOS_MIN_OTIMIZADO} bicos por passada. Recomendamos reabastecer o tanque com mais frequência em vez de dividir a aplicação.</span>
+            </div>`;
+          }
+          return '';
+        })()}
+
+        <div class="actions">
+          <button class="btn-ghost" id="back4">Voltar</button>
+          <button class="btn-primary" id="next4" ${state.B===null?'disabled':''}>Ver resumo</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('fTM').addEventListener('input', e=>{ state.TM = e.target.value; });
+    document.getElementById('fTM').addEventListener('change', ()=>{ calcB(); render(); });
+    document.getElementById('back4').addEventListener('click', ()=> goTo(3));
+    document.getElementById('next4').addEventListener('click', ()=> goTo(5));
+
+  } else if(state.step === 5){
+    c.innerHTML = `
+      <div class="card">
+        <p class="step-eyebrow">Resumo</p>
+        <h2 class="step-title">Resultado da aplicação</h2>
+
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="slabel">Dose recomendada</div>
+            <div class="svalue">${fmt(state.D)}<span>m³/ha</span></div>
+          </div>
+          <div class="summary-item">
+            <div class="slabel">Dose aplicada</div>
+            <div class="svalue">${fmt(parseNum(state.DA))}<span>m³/ha</span></div>
+          </div>
+          <div class="summary-item">
+            <div class="slabel">Metros lineares</div>
+            <div class="svalue">${fmt(state.ML)}<span>m</span></div>
+          </div>
+          <div class="summary-item">
+            <div class="slabel">Bicos</div>
+            <div class="svalue">${fmt(state.B,1)}<span>un.</span></div>
+          </div>
+          ${statusBicos(state.B).tipo === 'otimizado' ? `
+          <div class="summary-item">
+            <div class="slabel">Bicos otimizados (ida e volta)</div>
+            <div class="svalue">${statusBicos(state.B).valor}<span>un.</span></div>
+          </div>` : ''}
+        </div>
+        ${statusBicos(state.B).tipo === 'reabastecer' ? `
+        <div class="warning">
+          <strong>⚠</strong>
+          <span>A otimização resultaria em menos de ${BICOS_MIN_OTIMIZADO} bicos por passada. Recomendamos reabastecer o tanque com mais frequência em vez de dividir a aplicação.</span>
+        </div>` : ''}
+
+        ${(() => {
+          const ctNum = parseNum(state.CT);
+          if(ctNum > 0 && state.ML){
+            return `
+            <div class="chart-block">
+              <p class="chart-title">Cenário — tanque de ${fmt(ctNum,0)} m³, variando o nº de bicos</p>
+              <div class="chart-canvas-wrap"><canvas id="scenarioChart"></canvas></div>
+            </div>`;
+          }
+          return '';
+        })()}
+
+        <div class="field" style="margin-top:22px;">
+          <label for="fKm">Qual o raio médio do carregamento até a Fazenda?</label>
+          <div class="input-row">
+            <input type="text" id="fKm" inputmode="numeric" value="${state.KmRaio}" placeholder="Ex: 12">
+            <span class="unit">km</span>
+          </div>
+          <p class="hint">Distância entre o ponto de carregamento na usina e a área aplicada (1 a 100 km).</p>
+        </div>
+
+        ${(() => {
+          const t = lookupTransporte(state.KmRaio);
+          if(!t) return '';
+          const custoEstimadoHa = (state.D) ? t.rsM3 * state.D : null;
+          const da = parseNum(state.DA);
+          const custoRealizarHa = (da > 0) ? t.rsM3 * da : null;
+          return `
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="slabel">Custo de transporte</div>
+              <div class="svalue">${fmt(t.rsM3)}<span>R$/m³</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Viagens por dia</div>
+              <div class="svalue">${fmt(t.viagensDia,1)}<span>viagens</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Custo estimado (dose recomendada)</div>
+              <div class="svalue">${custoEstimadoHa !== null ? fmt(custoEstimadoHa) : '—'}<span>R$/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">Custo a realizar (dose aplicada)</div>
+              <div class="svalue">${custoRealizarHa !== null ? fmt(custoRealizarHa) : '—'}<span>R$/ha</span></div>
+            </div>
+          </div>`;
+        })()}
+
+        <p class="step-eyebrow" style="margin-top:22px;">Custo de Aplicação</p>
+        <p class="hint">Usa o Tiro médio já informado na Etapa 4 como distância do tanque aplicador. Compara a dose recomendada com a dose que será aplicada (base cobre dose 20–40 m³/ha e distância 0–2.000 m).</p>
+
+        ${(() => {
+          const apEstimado = state.D ? calcCustoAplicacao(state.TM, state.D) : null;
+          const apRealizar = calcCustoAplicacao(state.TM, state.DA);
+          if(!apEstimado && !apRealizar) return '';
+          return `
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="slabel">Estimado (dose recomendada)</div>
+              <div class="svalue">${apEstimado ? fmt(apEstimado.rsHa,0) : '—'}<span>R$/ha</span></div>
+            </div>
+            <div class="summary-item">
+              <div class="slabel">A realizar (dose aplicada)</div>
+              <div class="svalue">${apRealizar ? fmt(apRealizar.rsHa,0) : '—'}<span>R$/ha</span></div>
+            </div>
+          </div>
+          ${(apEstimado && apEstimado.approx) || (apRealizar && apRealizar.approx) ? `<p class="hint" style="color:var(--danger);">Valor aproximado: distância ou dose fora da faixa coberta pela base (dose 20–40 m³/ha, distância 0–2.000 m).</p>` : ''}`;
+        })()}
+
+        ${(() => {
+          const t = lookupTransporte(state.KmRaio);
+          const da = parseNum(state.DA);
+          const custoTranspEstimado = (t && state.D) ? t.rsM3 * state.D : null;
+          const custoTranspRealizar = (t && da > 0) ? t.rsM3 * da : null;
+          const apEstimado = state.D ? calcCustoAplicacao(state.TM, state.D) : null;
+          const apRealizar = calcCustoAplicacao(state.TM, state.DA);
+          const custoAplicEstimado = apEstimado ? apEstimado.rsHa : null;
+          const custoAplicRealizar = apRealizar ? apRealizar.rsHa : null;
+
+          const hasEstimado = custoTranspEstimado !== null || custoAplicEstimado !== null;
+          const hasRealizar = custoTranspRealizar !== null || custoAplicRealizar !== null;
+          if(!hasEstimado && !hasRealizar) return '';
+
+          const totalEstimado = (custoTranspEstimado || 0) + (custoAplicEstimado || 0);
+          const totalRealizar = (custoTranspRealizar || 0) + (custoAplicRealizar || 0);
+
+          return `
+          <div class="readout" style="margin-top:22px;">
+            <span class="rlabel">Custo Total Estimado (Dose Recomendada)</span>
+            <span><span class="rvalue">${hasEstimado ? fmt(totalEstimado,0) : '—'}</span><span class="runit">R$/ha</span></span>
+          </div>
+          <div class="readout">
+            <span class="rlabel">Custo Total a Realizar (Dose Aplicada)</span>
+            <span><span class="rvalue">${hasRealizar ? fmt(totalRealizar,0) : '—'}</span><span class="runit">R$/ha</span></span>
+          </div>
+          <p class="hint">Preencha o raio de transporte (e o tiro médio, na Etapa 4) para ver os dois totais completos.</p>`;
+        })()}
+
+        <div class="actions">
+          <button class="btn-ghost" id="back5">Voltar</button>
+          <button class="btn-primary" id="restart">Novo cálculo</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('back5').addEventListener('click', ()=> goTo(4));
+    document.getElementById('restart').addEventListener('click', ()=>{
+      Object.assign(state, {step:1,K:'',TCH:'',R:1.40,D:null,DA:'',CT:'',EL:'1,50',ML:null,TM:'',B:null,KmRaio:''});
+      render();
+    });
+
+    const fKmEl = document.getElementById('fKm');
+    fKmEl.addEventListener('input', e=>{ state.KmRaio = e.target.value; });
+    fKmEl.addEventListener('change', ()=>{ render(); });
+
+    const ctNumChart = parseNum(state.CT);
+    if(ctNumChart > 0 && state.ML){
+      requestAnimationFrame(()=> requestAnimationFrame(()=> renderScenarioChart(state.ML, ctNumChart * 1000, 'scenarioChart')));
+    }
+  }
+}
+
+// step 5 uses same gauge width as step 4 visually (full)
+const originalUpdateGauge = updateGauge;
+updateGauge = function(){
+  const pct = Math.min(state.step,4) * 25;
+  document.getElementById('gaugeFill').style.height = pct + '%';
+  document.getElementById('gaugeLabel').innerHTML = state.step <= 4 ? ('Etapa<br>' + state.step + ' de 4') : 'Concluído';
+};
+
+render();
+
+// ===== Mode selection =====
+function selectMode(mode){
+  document.getElementById('modeChooser').style.display = 'none';
+  document.getElementById('mobileWrap').style.display = mode === 'mobile' ? 'block' : 'none';
+  document.getElementById('desktopWrap').style.display = mode === 'desktop' ? 'block' : 'none';
+  if(mode === 'desktop'){ initDesktop(); }
+}
+document.getElementById('chooseMobile').addEventListener('click', ()=> selectMode('mobile'));
+document.getElementById('chooseDesktop').addEventListener('click', ()=> selectMode('desktop'));
+document.getElementById('backToChooserDesktop').addEventListener('click', ()=>{
+  document.getElementById('desktopWrap').style.display = 'none';
+  document.getElementById('modeChooser').style.display = 'flex';
+});
+
+// ===== Desktop dashboard (BI-style, live updates) =====
+let desktopInitialized = false;
+
+function syncDesktopTankSelection(){
+  document.querySelectorAll('#dTankOptions .tank-btn').forEach(btn=>{
+    btn.classList.toggle('selected', String(state.CT) === String(btn.dataset.value));
+  });
+}
+
+function updateDesktopOutputs(){
+  calcD();
+  calcML();
+  calcB();
+
+  document.getElementById('dOutD').innerHTML = fmt(state.D) + '<span>m³/ha</span>';
+  document.getElementById('dOutDA').innerHTML = fmt(parseNum(state.DA)) + '<span>m³/ha</span>';
+  document.getElementById('dOutML').innerHTML = fmt(state.ML) + '<span>m</span>';
+  document.getElementById('dOutB').innerHTML = fmt(state.B, 1) + '<span>un.</span>';
+
+  document.getElementById('dKWarning').innerHTML = rangeWarning(state.K, 'K');
+  document.getElementById('dTCHWarning').innerHTML = rangeWarning(state.TCH, 'TCH');
+  document.getElementById('dDARangeWarning').innerHTML = rangeWarning(state.DA, 'DA');
+  document.getElementById('dTMWarning').innerHTML = rangeWarning(state.TM, 'TM');
+
+  const da = parseNum(state.DA);
+  let warningHtml = '';
+  if(state.D && da > 0){
+    const diffPct = ((da - state.D) / state.D) * 100;
+    if(Math.abs(diffPct) > 20){
+      warningHtml = `<div class="warning"><strong>⚠</strong><span>A dose aplicada difere ${fmt(Math.abs(diffPct),0)}% da recomendação. Verifique antes de continuar.</span></div>`;
+    }
+  }
+  document.getElementById('dDAWarning').innerHTML = warningHtml;
+
+  const s = statusBicos(state.B);
+  let extraHtml = '';
+  if(s.tipo === 'otimizado'){
+    extraHtml = `<div class="summary-item" style="margin-top:14px;"><div class="slabel">Bicos otimizados (ida e volta)</div><div class="svalue">${s.valor}<span>un.</span></div></div>`;
+  } else if(s.tipo === 'reabastecer'){
+    extraHtml = `<div class="warning" style="margin-top:14px;"><strong>⚠</strong><span>A otimização resultaria em menos de ${BICOS_MIN_OTIMIZADO} bicos por passada. Recomendamos reabastecer o tanque com mais frequência.</span></div>`;
+  }
+  document.getElementById('dBicosExtra').innerHTML = extraHtml;
+
+  const t = lookupTransporte(state.KmRaio);
+  let custoTranspEstimado = null;
+  let custoTranspRealizar = null;
+  if(t){
+    document.getElementById('dOutTransp').innerHTML = fmt(t.rsM3) + '<span>R$/m³</span>';
+    document.getElementById('dOutViagens').innerHTML = fmt(t.viagensDia,1) + '<span>viagens</span>';
+    custoTranspEstimado = state.D ? t.rsM3 * state.D : null;
+    custoTranspRealizar = (da > 0) ? t.rsM3 * da : null;
+    document.getElementById('dOutTranspEstimado').innerHTML = (custoTranspEstimado !== null ? fmt(custoTranspEstimado) : '—') + '<span>R$/ha</span>';
+    document.getElementById('dOutTranspRealizar').innerHTML = (custoTranspRealizar !== null ? fmt(custoTranspRealizar) : '—') + '<span>R$/ha</span>';
+  } else {
+    document.getElementById('dOutTransp').innerHTML = '—<span>R$/m³</span>';
+    document.getElementById('dOutViagens').innerHTML = '—<span>viagens</span>';
+    document.getElementById('dOutTranspEstimado').innerHTML = '—<span>R$/ha</span>';
+    document.getElementById('dOutTranspRealizar').innerHTML = '—<span>R$/ha</span>';
+  }
+
+  const apEstimado = state.D ? calcCustoAplicacao(state.TM, state.D) : null;
+  const apRealizar = calcCustoAplicacao(state.TM, state.DA);
+  document.getElementById('dOutAplicEstimado').innerHTML = (apEstimado ? fmt(apEstimado.rsHa,0) : '—') + '<span>R$/ha</span>';
+  document.getElementById('dOutAplicRealizar').innerHTML = (apRealizar ? fmt(apRealizar.rsHa,0) : '—') + '<span>R$/ha</span>';
+  document.getElementById('dAplicWarning').innerHTML = ((apEstimado && apEstimado.approx) || (apRealizar && apRealizar.approx))
+    ? '<div class="warning"><strong>⚠</strong><span>Custo de aplicação aproximado: distância (tiro médio) ou dose fora da faixa coberta pela base (dose 20–40 m³/ha, distância 0–2.000 m).</span></div>'
+    : '';
+
+  const custoAplicEstimado = apEstimado ? apEstimado.rsHa : null;
+  const custoAplicRealizar = apRealizar ? apRealizar.rsHa : null;
+
+  const totalEstimadoBlock = document.getElementById('dTotalEstimadoBlock');
+  const hasEstimado = custoTranspEstimado !== null || custoAplicEstimado !== null;
+  if(hasEstimado){
+    totalEstimadoBlock.style.display = 'flex';
+    document.getElementById('dOutTotalEstimado').textContent = fmt((custoTranspEstimado || 0) + (custoAplicEstimado || 0), 0);
+  } else {
+    totalEstimadoBlock.style.display = 'none';
+  }
+
+  const totalRealizarBlock = document.getElementById('dTotalRealizarBlock');
+  const hasRealizar = custoTranspRealizar !== null || custoAplicRealizar !== null;
+  if(hasRealizar){
+    totalRealizarBlock.style.display = 'flex';
+    document.getElementById('dOutTotalRealizar').textContent = fmt((custoTranspRealizar || 0) + (custoAplicRealizar || 0), 0);
+  } else {
+    totalRealizarBlock.style.display = 'none';
+  }
+
+  const totalEstimado = (custoTranspEstimado || 0) + (custoAplicEstimado || 0);
+  const totalRealizar = (custoTranspRealizar || 0) + (custoAplicRealizar || 0);
+
+  document.getElementById('dSummaryText').value = buildSummaryText({
+    K: state.K, TCH: state.TCH, R: state.R, CT: state.CT,
+    D: state.D, DA: state.DA, TM: state.TM, B: state.B,
+    custoTranspEstimado, custoTranspRealizar,
+    custoAplicEstimado, custoAplicRealizar,
+    hasEstimado, hasRealizar, totalEstimado, totalRealizar
+  });
+}
+
+function buildSummaryText(v){
+  const da = parseNum(v.DA);
+  const tm = parseNum(v.TM);
+  const ct = parseNum(v.CT);
+
+  if(!v.D && !(da > 0)) return 'Preencha os campos para gerar o resumo.';
+
+  const dosePct = (v.D && da > 0) ? ((da - v.D) / v.D) * 100 : null;
+  const transpPct = (v.custoTranspEstimado && v.custoTranspRealizar !== null) ? ((v.custoTranspRealizar - v.custoTranspEstimado) / v.custoTranspEstimado) * 100 : null;
+  const aplicPct = (v.custoAplicEstimado && v.custoAplicRealizar !== null) ? ((v.custoAplicRealizar - v.custoAplicEstimado) / v.custoAplicEstimado) * 100 : null;
+  const totalPct = (v.hasEstimado && v.hasRealizar && v.totalEstimado) ? ((v.totalRealizar - v.totalEstimado) / v.totalEstimado) * 100 : null;
+
+  const pct = (p) => (p === null || isNaN(p)) ? '—' : fmt(Math.abs(p),0) + '%';
+  const rs = (n) => (n === null || n === undefined) ? '—' : 'R$ ' + fmt(n,2);
+  const bicosRecomendados = (v.B !== null && !isNaN(v.B)) ? Math.floor(v.B) : '—';
+
+  const LABEL_WIDTH = 22;
+  const dataLine = (label, value, unit) => {
+    const dots = Math.max(3, LABEL_WIDTH - label.length);
+    return label + ' ' + '.'.repeat(dots) + ' ' + value + (unit ? ' ' + unit : '');
+  };
+  const headerLine = (label) => label;
+
+  const lines = [
+    dataLine('Potássio', fmt(parseNum(v.K),1), '%'),
+    dataLine('Produtividade', fmt(parseNum(v.TCH),0), 't/ha'),
+    dataLine('Taxa de reposição', fmt(parseNum(v.R),2), ''),
+    dataLine('Capacidade do tanque', ct ? fmt(ct,1) : '—', 'm³'),
+    dataLine('Dose Recomendada', fmt(v.D), 'm³/ha'),
+    dataLine('Dose Aplicada', fmt(da), 'm³/ha'),
+    dataLine('Variação de Dose', pct(dosePct), ''),
+    dataLine('Tiro Médio', fmt(tm,0), 'm'),
+    dataLine('Bicos Calculados', fmt(v.B,1), ''),
+    dataLine('Bicos Recomendados', bicosRecomendados, ''),
+    '',
+    headerLine('Custo de Transporte'),
+    dataLine('Recomendado', rs(v.custoTranspEstimado), 'R$/ha'),
+    dataLine('Utilizado', rs(v.custoTranspRealizar), 'R$/ha'),
+    dataLine('Variação', pct(transpPct), ''),
+    '',
+    headerLine('Custo de Aplicação'),
+    dataLine('Recomendado', rs(v.custoAplicEstimado), 'R$/ha'),
+    dataLine('Utilizado', rs(v.custoAplicRealizar), 'R$/ha'),
+    dataLine('Variação', pct(aplicPct), ''),
+    '',
+    headerLine('Custo Final'),
+    dataLine('Recomendado', v.hasEstimado ? rs(v.totalEstimado) : '—', 'R$/ha'),
+    dataLine('Utilizado', v.hasRealizar ? rs(v.totalRealizar) : '—', 'R$/ha'),
+    dataLine('Variação', pct(totalPct), '')
+  ];
+
+  return lines.join('\n');
+}
+
+function initDesktop(){
+  if(!desktopInitialized){
+    const tankWrap = document.getElementById('dTankOptions');
+    tankWrap.innerHTML = TANQUES.map(v => `<button type="button" class="tank-btn" data-value="${v}">${v} m³</button>`).join('');
+    tankWrap.querySelectorAll('.tank-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{ state.CT = btn.dataset.value; syncDesktopTankSelection(); updateDesktopOutputs(); });
+    });
+
+    document.getElementById('dK').addEventListener('input', e=>{ state.K = e.target.value; updateDesktopOutputs(); });
+    document.getElementById('dTCH').addEventListener('input', e=>{ state.TCH = e.target.value; updateDesktopOutputs(); });
+    document.getElementById('dR').addEventListener('input', e=>{
+      state.R = e.target.value;
+      document.getElementById('dRValue').textContent = fmt(parseNum(state.R));
+      updateDesktopOutputs();
+    });
+    document.getElementById('dDA').addEventListener('input', e=>{ state.DA = e.target.value; updateDesktopOutputs(); });
+    document.getElementById('dEL').addEventListener('input', e=>{ state.EL = e.target.value; updateDesktopOutputs(); });
+    document.getElementById('dTM').addEventListener('input', e=>{ state.TM = e.target.value; updateDesktopOutputs(); });
+    document.getElementById('dKm').addEventListener('input', e=>{ state.KmRaio = e.target.value; updateDesktopOutputs(); });
+
+    document.getElementById('dCopyBtn').addEventListener('click', ()=>{
+      const textarea = document.getElementById('dSummaryText');
+      const feedback = document.getElementById('dCopyFeedback');
+      const finish = () => {
+        feedback.style.display = 'inline';
+        clearTimeout(window._copyFeedbackTimeout);
+        window._copyFeedbackTimeout = setTimeout(()=>{ feedback.style.display = 'none'; }, 2000);
+      };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(textarea.value).then(finish).catch(()=>{
+          textarea.select();
+          document.execCommand('copy');
+          finish();
+        });
+      } else {
+        textarea.select();
+        document.execCommand('copy');
+        finish();
+      }
+    });
+
+    desktopInitialized = true;
+  }
+
+  document.getElementById('dK').value = state.K;
+  document.getElementById('dTCH').value = state.TCH;
+  document.getElementById('dR').value = state.R;
+  document.getElementById('dRValue').textContent = fmt(parseNum(state.R));
+  document.getElementById('dDA').value = state.DA;
+  document.getElementById('dEL').value = state.EL;
+  document.getElementById('dTM').value = state.TM;
+  document.getElementById('dKm').value = state.KmRaio;
+  syncDesktopTankSelection();
+  updateDesktopOutputs();
+}
+</script>
+</body>
+</html>
